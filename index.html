@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>⚡ 比價神器 3.5 ⚡</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 字體 & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Baloo 2', sans-serif;
+      margin: 0;
+      background: #121212;
+      color: #eee;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 10px;
+    }
+    .container {
+      width: 100%;
+      max-width: 500px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 26px;
+      margin: 15px 0;
+      background: linear-gradient(90deg,#ff7e5f,#feb47b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .section {
+      background: #1e1e1e;
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 15px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    }
+    .section h2 {
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+    input, button, select {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      margin: 5px 0;
+      font-size: 15px;
+    }
+    input { background: #2a2a2a; color: #eee; }
+    input:focus { outline: 2px solid #ff7e5f; }
+    button { cursor: pointer; transition: 0.2s; }
+    button:hover { transform: scale(1.05); }
+    .btn-primary { background: #ff7e5f; color: #fff; }
+    .btn-secondary { background: #444; color: #fff; }
+    .platforms label {
+      display: flex;
+      align-items: center;
+      background: #2a2a2a;
+      padding: 8px;
+      border-radius: 8px;
+      margin: 4px 0;
+      cursor: pointer;
+    }
+    .platforms input { margin-right: 10px; }
+    .result-popup {
+      position: fixed;
+      top: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 500px;
+      background: #1e1e1e;
+      border-radius: 12px;
+      box-shadow: 0 6px 25px rgba(0,0,0,0.5);
+      padding: 20px;
+      display: none;
+      z-index: 9999;
+    }
+    .result-popup h3 { margin-top: 0; }
+    .result-popup a {
+      display: block;
+      padding: 8px;
+      margin: 5px 0;
+      background: #2a2a2a;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #ffb74d;
+    }
+    .result-popup a:hover { background: #333; }
+    .close-btn {
+      text-align: right;
+      margin-bottom: 10px;
+    }
+    .close-btn button { background: #ff5252; color: #fff; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li {
+      background: #2a2a2a;
+      margin: 5px 0;
+      padding: 8px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    li button {
+      background: transparent;
+      color: #ff5252;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>⚡ 比價神器 3.5 ⚡</h1>
+
+    <!-- 深色模式切換 -->
+    <div class="section">
+      <h2><i class="fas fa-adjust"></i> 模式設定</h2>
+      <button class="btn-secondary" onclick="toggleMode()">切換深色 / 淺色</button>
+    </div>
+
+    <!-- 選擇平台 -->
+    <div class="section">
+      <h2><i class="fas fa-store"></i> 選擇平台</h2>
+      <div class="platforms" id="platforms"></div>
+      <button class="btn-secondary" onclick="toggleAll(true)">全選</button>
+      <button class="btn-secondary" onclick="toggleAll(false)">全取消</button>
+    </div>
+
+    <!-- 搜尋 -->
+    <div class="section">
+      <h2><i class="fas fa-search"></i> 生成比價結果</h2>
+      <input type="text" id="product" placeholder="輸入產品名稱">
+      <button class="btn-primary" onclick="searchProduct()">生成比價結果</button>
+    </div>
+
+    <!-- 收藏清單 -->
+    <div class="section">
+      <h2><i class="fas fa-star"></i> 收藏清單</h2>
+      <ul id="favList"></ul>
+    </div>
+
+    <!-- 歷史紀錄 -->
+    <div class="section">
+      <h2><i class="fas fa-history"></i> 歷史紀錄</h2>
+      <ul id="historyList"></ul>
+    </div>
+  </div>
+
+  <!-- 結果彈窗 -->
+  <div class="result-popup" id="resultPopup">
+    <div class="close-btn"><button onclick="closePopup()">關閉</button></div>
+    <h3>搜尋結果</h3>
+    <div id="resultLinks"></div>
+  </div>
+
+  <script>
+    const urls = {
+      momo: {name: "momo購物", icon:"fa-shopping-bag", url:q=>`https://www.momoshop.com.tw/search/searchShop.jsp?keyword=${encodeURIComponent(q)}`},
+      pchome: {name: "PChome", icon:"fa-desktop", url:q=>`https://ecshweb.pchome.com.tw/search/v3.3/?q=${encodeURIComponent(q)}`},
+      shopee: {name: "蝦皮購物", icon:"fa-tags", url:q=>`https://shopee.tw/search?keyword=${encodeURIComponent(q)}`},
+      yahoo: {name: "Yahoo購物", icon:"fa-yahoo", url:q=>`https://tw.buy.yahoo.com/search/product?p=${encodeURIComponent(q)}`},
+      books: {name: "博客來", icon:"fa-book", url:q=>`https://search.books.com.tw/search/query/key/${encodeURIComponent(q)}/cat/all`},
+      carrefour: {name: "家樂福", icon:"fa-apple-alt", url:q=>`https://online.carrefour.com.tw/zh/search?key=${encodeURIComponent(q)}`},
+      trplus: {name: "特力屋", icon:"fa-home", url:q=>`https://www.trplus.com.tw/search?keyword=${encodeURIComponent(q)}`},
+      rakuten: {name: "樂天市場", icon:"fa-gift", url:q=>`https://www.rakuten.com.tw/search/${encodeURIComponent(q)}/`},
+      google: {name: "Google Shopping", icon:"fa-google", url:q=>`https://www.google.com/search?tbm=shop&q=${encodeURIComponent(q)}`},
+      ruten: {name: "露天拍賣", icon:"fa-box-open", url:q=>`https://www.ruten.com.tw/find/?q=${encodeURIComponent(q)}`}
+    };
+
+    // 初始化平台
+    const platformDiv = document.getElementById("platforms");
+    Object.keys(urls).forEach(key=>{
+      const label=document.createElement("label");
+      label.innerHTML=`<input type="checkbox" value="${key}" checked>
+        <i class="fas ${urls[key].icon}"></i> ${urls[key].name}`;
+      platformDiv.appendChild(label);
+    });
+
+    // 搜尋
+    function searchProduct(){
+      let query=document.getElementById("product").value.trim();
+      if(!query) return alert("請輸入產品名稱！");
+      saveHistory(query);
+      let result=document.getElementById("resultLinks");
+      result.innerHTML="";
+      document.querySelectorAll("#platforms input:checked").forEach(chk=>{
+        let site=urls[chk.value];
+        let a=document.createElement("a");
+        a.href=site.url(query); a.target="_blank";
+        a.innerHTML=`<i class="fas ${site.icon}"></i> ${site.name}`;
+        result.appendChild(a);
+      });
+      document.getElementById("resultPopup").style.display="block";
+    }
+
+    function closePopup(){ document.getElementById("resultPopup").style.display="none"; }
+
+    // 全選/全取消
+    function toggleAll(state){
+      document.querySelectorAll("#platforms input").forEach(c=>c.checked=state);
+    }
+
+    // 收藏清單
+    function saveFavorite(item){
+      let favs=JSON.parse(localStorage.getItem("favorites")||"[]");
+      if(!favs.includes(item)) favs.push(item);
+      localStorage.setItem("favorites",JSON.stringify(favs));
+      loadFavorites();
+    }
+    function removeFavorite(item){
+      let favs=JSON.parse(localStorage.getItem("favorites")||"[]");
+      favs=favs.filter(f=>f!==item);
+      localStorage.setItem("favorites",JSON.stringify(favs));
+      loadFavorites();
+    }
+    function loadFavorites(){
+      let favs=JSON.parse(localStorage.getItem("favorites")||"[]");
+      let list=document.getElementById("favList"); list.innerHTML="";
+      favs.forEach(item=>{
+        let li=document.createElement("li");
+        li.innerHTML=`${item}<button oncl
